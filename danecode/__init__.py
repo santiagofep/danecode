@@ -3,9 +3,10 @@ from importlib.metadata import version
 import jellyfish
 
 from .country_data import departments
+from .search import CenterOfPopulationMatch, search_center_of_population
 from .services import (
-    get_departament,
     get_center_of_population,
+    get_departament,
     get_department_by_coordinadora_location,
     separate_coordinadora_department_code_and_city,
 )

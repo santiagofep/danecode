@@ -25,11 +25,13 @@ python3 -m twine upload dist/*
 
 ## Architecture
 
-There are two independent data lookup paths:
+There are three data lookup paths:
 
 1. **`get_data(department, municipality)`** — Main public API. Uses the hardcoded dictionary in `danecode/country_data.py` (departments → municipalities → DANE codes). Fuzzy matches both department and municipality names using `get_less_distant_item()` in `__init__.py`.
 
 2. **`coordinadora_center_of_population(location)`** — Parses Coordinadora location format `"CITY (DEPT_CODE)"`, maps the abbreviation to a department name via `services/__init__.py`, then loads the corresponding CSV from `danecode/files/centros_poblados/{dept_code}.csv` using pandas to find the closest center of population.
+
+3. **`search_center_of_population(name, department=None, max_distance=2)`** — In `danecode/search.py`. Searches the same `centros_poblados` CSVs as path 2 and returns every place within `max_distance` (Levenshtein, after normalizing case, accents and punctuation), each with its `distancia`, closest first. Rows that share a `codigo_centro_poblado` (alias names) are reported once. Unlike paths 1 and 2 it never guesses: callers use the distances to tell exact, approximate and ambiguous matches apart. The department can be a name, a DANE code or a Coordinadora abbreviation; an unknown one raises `ValueError`.
 
 ### Data sources
 
