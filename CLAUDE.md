@@ -33,6 +33,8 @@ There are three data lookup paths:
 
 3. **`search_center_of_population(name, department=None, max_distance=2)`** — In `danecode/search.py`. Searches the same `centros_poblados` CSVs as path 2 and returns every place within `max_distance` (Levenshtein, after normalizing case, accents and punctuation), each with its `distancia`, closest first. Rows that share a `codigo_centro_poblado` (alias names) are reported once. Unlike paths 1 and 2 it never guesses: callers use the distances to tell exact, approximate and ambiguous matches apart. The department can be a name, a DANE code or a Coordinadora abbreviation; an unknown one raises `ValueError`.
 
+`get_departament` and `get_center_of_population` (path 2) read each CSV once per process: `_load_departamentos` and `_load_centros_poblados` cache the parsed rows, and `_NameIndex` caches each row's normalized name. An exact normalized name is a dictionary lookup; anything else falls back to the Levenshtein scan. Both return the first row in file order on a tie, so several places with the same name resolve as they did before the cache.
+
 ### Data sources
 
 - `danecode/country_data.py` — Hardcoded Python dict with all departments and municipalities (used by `get_data`)

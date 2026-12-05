@@ -1,10 +1,16 @@
 import unittest
 
+import jellyfish
+from unidecode import unidecode
+
 from danecode import (
     coordinadora_center_of_population,
+    get_center_of_population,
     get_data,
+    get_departament,
     search_center_of_population,
 )
+from danecode.services import _load_centros_poblados, _load_departamentos
 
 
 class TestGetData(unittest.TestCase):
@@ -58,6 +64,58 @@ class TestCoordinadoraCenterOfPopulation(unittest.TestCase):
     def test_unknown_department_code_raises(self):
         with self.assertRaises(ValueError):
             coordinadora_center_of_population("MONTEZUMA (ZZZZZ)")
+
+
+def closest_by_scan(received, rows, name_field):
+    """The closest row by a plain scan over every row, as the lookups did before the index."""
+    received = unidecode(received.upper())
+    return min(
+        rows,
+        key=lambda row: jellyfish.levenshtein_distance(received, unidecode(row[name_field])),
+    )
+
+
+class TestGetDepartament(unittest.TestCase):
+
+    def test_exact_name(self):
+        self.assertEqual(get_departament("Antioquia")["code"], "05")
+
+    def test_misspelled_name(self):
+        self.assertEqual(get_departament("Antiokia")["code"], "05")
+
+    def test_matches_a_scan_of_every_department(self):
+        departamentos = _load_departamentos()
+        for received in ("narino", "bogota", "Valle del Cauca", "San Andres", "Cundinamrca"):
+            with self.subTest(received=received):
+                self.assertIs(
+                    get_departament(received),
+                    closest_by_scan(received, departamentos, "name"),
+                )
+
+
+class TestGetCenterOfPopulation(unittest.TestCase):
+
+    def test_exact_name(self):
+        place = get_center_of_population("Medellín", "05")
+        self.assertEqual(place["codigo_centro_poblado"], "05001000")
+
+    def test_misspelled_name(self):
+        place = get_center_of_population("Medelin", "05")
+        self.assertEqual(place["codigo_centro_poblado"], "05001000")
+
+    def test_repeated_name_returns_the_first_row(self):
+        # Three places in Antioquia are called BARRO BLANCO
+        place = get_center_of_population("Barro Blanco", "05")
+        self.assertEqual(place["codigo_centro_poblado"], "05001014")
+
+    def test_matches_a_scan_of_every_row(self):
+        centros_poblados = _load_centros_poblados("05")
+        for received in ("Rionegro", "rionegr", "Barro Blanc", "El Retiro", "Puerto Berrio"):
+            with self.subTest(received=received):
+                self.assertIs(
+                    get_center_of_population(received, "05"),
+                    closest_by_scan(received, centros_poblados, "nombre_centro_poblado"),
+                )
 
 
 class TestSearchCenterOfPopulation(unittest.TestCase):
